@@ -44,10 +44,26 @@ Run all tests:
 ./mvnw verify
 ```
 
+## API (phase 1)
+
+Swagger UI: http://localhost:8080/swagger-ui.html
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | `/api/tickets` | Create a ticket |
+| GET | `/api/tickets/{id}` | Get one ticket |
+| GET | `/api/tickets?status=OPEN&priority=HIGH&page=0&size=20` | Search with filters and paging |
+| PATCH | `/api/tickets/{id}/status` | Change status (a closed ticket can't be reopened) |
+| PATCH | `/api/tickets/{id}/priority` | Change priority |
+| POST | `/api/tickets/{id}/comments` | Add a comment |
+| GET | `/api/tickets/{id}/comments` | List comments |
+
+Errors come back as RFC 9457 problem details, with field errors for invalid input.
+
 ## Roadmap
 
 - [x] Phase 0: Repo skeleton, Docker Compose, CI
-- [ ] Phase 1: Ticket service core (JPA, Flyway, REST, tests)
+- [x] Phase 1: Ticket service core (JPA, Flyway, REST, tests)
 - [ ] Phase 2: Security (JWT, roles)
 - [ ] Phase 3: Kafka events
 - [ ] Phase 4: AI classification and summary
