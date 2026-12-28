@@ -84,12 +84,24 @@ New registrations are customers. Tokens are signed JWTs (HS256); set `JWT_SECRET
 
 Errors come back as RFC 9457 problem details, with field errors for invalid input.
 
+## Events
+
+The ticket service publishes JSON events to Kafka after each database commit, keyed by ticket id.
+
+| Topic | Published when | Consumed by |
+| --- | --- | --- |
+| `ticket.created` | A ticket is created | `ai-service` |
+| `ticket.updated` | Status or priority changes | - |
+| `ticket.created.DLT` | `ai-service` fails a message 3 times, or cannot read it | Manual inspection |
+
+The AI service records each ticket it receives in its own `ai` schema and ignores duplicate deliveries.
+
 ## Roadmap
 
 - [x] Phase 0: Repo skeleton, Docker Compose, CI
 - [x] Phase 1: Ticket service core (JPA, Flyway, REST, tests)
 - [x] Phase 2: Security (JWT, roles)
-- [ ] Phase 3: Kafka events
+- [x] Phase 3: Kafka events
 - [ ] Phase 4: AI classification and summary
 - [ ] Phase 5: Knowledge base and RAG answers
 - [ ] Phase 6: MCP server

@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.aditya.supportdesk.common.events.TicketCreatedEvent;
 import com.aditya.supportdesk.ticket.domain.Role;
 import com.aditya.supportdesk.ticket.domain.Ticket;
 import com.aditya.supportdesk.ticket.domain.TicketPriority;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,6 +38,9 @@ class TicketServiceTest {
     @Mock
     CommentRepository comments;
 
+    @Mock
+    ApplicationEventPublisher events;
+
     @InjectMocks
     TicketService service;
 
@@ -48,6 +53,7 @@ class TicketServiceTest {
         assertThat(ticket.getStatus()).isEqualTo(TicketStatus.OPEN);
         assertThat(ticket.getPriority()).isEqualTo(TicketPriority.UNSET);
         assertThat(ticket.getCreatedBy()).isEqualTo("riya@example.com");
+        verify(events).publishEvent(any(TicketCreatedEvent.class));
     }
 
     @Test

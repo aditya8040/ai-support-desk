@@ -1,5 +1,7 @@
 package com.aditya.supportdesk.ticket.service;
 
+import com.aditya.supportdesk.common.events.TicketCreatedEvent;
+import com.aditya.supportdesk.common.events.TicketUpdatedEvent;
 import com.aditya.supportdesk.ticket.domain.Comment;
 import com.aditya.supportdesk.ticket.domain.Ticket;
 import com.aditya.supportdesk.ticket.domain.TicketPriority;
@@ -7,7 +9,9 @@ import com.aditya.supportdesk.ticket.domain.TicketStatus;
 import com.aditya.supportdesk.ticket.repository.CommentRepository;
 import com.aditya.supportdesk.ticket.repository.TicketRepository;
 import com.aditya.supportdesk.ticket.security.CurrentUser;
+import java.time.Instant;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,15 +27,24 @@ public class TicketService {
 
     private final TicketRepository tickets;
     private final CommentRepository comments;
+    private final ApplicationEventPublisher events;
 
-    public TicketService(TicketRepository tickets, CommentRepository comments) {
+    public TicketService(TicketRepository tickets, CommentRepository comments, ApplicationEventPublisher events) {
         this.tickets = tickets;
         this.comments = comments;
+        this.events = events;
     }
 
     @Transactional
     public Ticket create(String title, String description, CurrentUser user) {
-        return tickets.save(new Ticket(title, description, user.email()));
+        Ticket ticket = tickets.save(new Ticket(title, description, user.email()));
+        events.publishEvent(new TicketCreatedEvent(
+                ticket.getId(),
+                ticket.getTitle(),
+                ticket.getDescription(),
+                ticket.getCreatedBy(),
+                ticket.getCreatedAt()));
+        return ticket;
     }
 
     public Ticket get(Long id, CurrentUser user) {
@@ -52,6 +65,7 @@ public class TicketService {
             throw new InvalidStatusChangeException(ticket.getStatus(), newStatus);
         }
         ticket.setStatus(newStatus);
+        publishUpdated(ticket);
         return ticket;
     }
 
@@ -59,6 +73,7 @@ public class TicketService {
     public Ticket changePriority(Long id, TicketPriority priority, CurrentUser user) {
         Ticket ticket = get(id, user);
         ticket.setPriority(priority);
+        publishUpdated(ticket);
         return ticket;
     }
 
@@ -71,5 +86,10 @@ public class TicketService {
     public List<Comment> commentsFor(Long ticketId, CurrentUser user) {
         get(ticketId, user);
         return comments.findByTicketIdOrderByCreatedAtAsc(ticketId);
+    }
+
+    private void publishUpdated(Ticket ticket) {
+        events.publishEvent(new TicketUpdatedEvent(
+                ticket.getId(), ticket.getStatus().name(), ticket.getPriority().name(), Instant.now()));
     }
 }
