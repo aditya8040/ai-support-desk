@@ -124,6 +124,44 @@ The embedding size must match the model: 768 for Ollama's `nomic-embed-text` (de
 
 Tests use a fake chat model and a word-based fake embedding model, so they never call a real provider and need no API key.
 
+## MCP server
+
+`mcp-server` lets AI assistants work with the support desk through the [Model Context Protocol](https://modelcontextprotocol.io). It is built with Spring AI's MCP server support and serves streamable HTTP at `http://localhost:8082/mcp`.
+
+| Tool | What it does |
+| --- | --- |
+| `search_tickets` | List tickets, filtered by status and priority |
+| `get_ticket` | One ticket with its comments and the AI-drafted reply |
+| `search_articles` | Search the help articles by meaning |
+| `add_comment` | Add a comment to a ticket (visible to the customer) |
+
+It calls the ticket service as an agent service account, which the ticket service creates on startup from `SERVICE_ACCOUNT_EMAIL` and `SERVICE_ACCOUNT_PASSWORD`. Change both outside local development.
+
+Connect a client:
+
+```bash
+# Claude Code
+claude mcp add --transport http support-desk http://localhost:8082/mcp
+
+# MCP Inspector, to try the tools in a browser
+npx @modelcontextprotocol/inspector
+```
+
+For Claude Desktop, add this to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "support-desk": {
+      "command": "npx",
+      "args": ["mcp-remote", "http://localhost:8082/mcp"]
+    }
+  }
+}
+```
+
+Then ask, for example: "Show me open high-priority tickets and draft a comment for the oldest one."
+
 ## Roadmap
 
 - [x] Phase 0: Repo skeleton, Docker Compose, CI
@@ -132,5 +170,5 @@ Tests use a fake chat model and a word-based fake embedding model, so they never
 - [x] Phase 3: Kafka events
 - [x] Phase 4: AI classification and summary
 - [x] Phase 5: Knowledge base and RAG answers
-- [ ] Phase 6: MCP server
+- [x] Phase 6: MCP server
 - [ ] Phase 7: One-command run, CI polish

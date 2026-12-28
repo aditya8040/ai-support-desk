@@ -1,6 +1,23 @@
 spring:
   application:
     name: mcp-server
+  ai:
+    mcp:
+      server:
+        name: ai-support-desk
+        version: 0.1.0
+        protocol: streamable
+        instructions: >
+          Tools for a customer support desk. Look up support tickets, read their comments and the
+          AI-drafted reply, search the help articles, and add comments to tickets as a support agent.
+
+app:
+  ticket-service:
+    url: ${TICKET_SERVICE_URL:http://localhost:8080}
+    email: ${SERVICE_ACCOUNT_EMAIL:mcp-agent@supportdesk.local}
+    password: ${SERVICE_ACCOUNT_PASSWORD:local-service-password}
+  ai-service:
+    url: ${AI_SERVICE_URL:http://localhost:8081}
 
 server:
   port: ${SERVER_PORT:8082}
