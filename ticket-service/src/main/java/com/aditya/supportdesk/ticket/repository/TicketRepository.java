@@ -15,7 +15,11 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
             select t from Ticket t
             where (:status is null or t.status = :status)
               and (:priority is null or t.priority = :priority)
+              and (:createdBy is null or t.createdBy = :createdBy)
             """)
     Page<Ticket> search(
-            @Param("status") TicketStatus status, @Param("priority") TicketPriority priority, Pageable pageable);
+            @Param("status") TicketStatus status,
+            @Param("priority") TicketPriority priority,
+            @Param("createdBy") String createdBy,
+            Pageable pageable);
 }

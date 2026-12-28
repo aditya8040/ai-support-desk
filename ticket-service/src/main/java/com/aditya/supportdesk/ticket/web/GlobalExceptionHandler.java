@@ -1,5 +1,7 @@
 package com.aditya.supportdesk.ticket.web;
 
+import com.aditya.supportdesk.ticket.service.EmailAlreadyRegisteredException;
+import com.aditya.supportdesk.ticket.service.InvalidCredentialsException;
 import com.aditya.supportdesk.ticket.service.InvalidStatusChangeException;
 import com.aditya.supportdesk.ticket.service.TicketNotFoundException;
 import java.util.LinkedHashMap;
@@ -24,6 +26,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidStatusChangeException.class)
     ProblemDetail invalidStatus(InvalidStatusChangeException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    ProblemDetail emailTaken(EmailAlreadyRegisteredException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ProblemDetail invalidCredentials(InvalidCredentialsException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
