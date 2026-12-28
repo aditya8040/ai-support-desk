@@ -1,48 +1,94 @@
 # AI Support Desk
 
-An AI-powered support ticket platform built with Java 21 and Spring Boot 4.
+[![CI](https://github.com/aditya8040/ai-support-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/aditya8040/ai-support-desk/actions/workflows/ci.yml)
 
-Customers raise tickets. An AI service sorts and summarizes them and suggests answers from a knowledge base (RAG). An MCP server lets AI assistants such as Claude look up tickets and help articles.
+An AI-powered customer support platform built with Java 21, Spring Boot 4 and Spring AI.
 
-> Work in progress: built in phases. See the roadmap below.
+Customers raise tickets. An AI service reads each one, sets its category and priority, writes a summary, and drafts a reply grounded in the store's help articles (RAG). Agents review the draft before anything reaches the customer. An MCP server lets AI assistants such as Claude work with tickets directly.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    customer([Customer / Agent]) -->|REST + JWT| ticket[ticket-service<br/>:8080]
+    assistant([Claude / MCP client]) -->|MCP| mcp[mcp-server<br/>:8082]
+    mcp -->|REST| ticket
+    mcp -->|REST| ai
+    ticket -->|ticket.created| kafka[(Kafka)]
+    kafka --> ai[ai-service<br/>:8081]
+    ai -->|ticket.enriched| kafka
+    kafka --> ticket
+    ticket --> pg[(PostgreSQL)]
+    ai --> pg
+    ai -->|embeddings| vec[(pgvector)]
+    ai -->|chat + embeddings| llm[LLM<br/>Ollama / OpenAI / Anthropic]
+```
+
+1. A customer creates a ticket. `ticket-service` saves it and, after the commit, publishes `ticket.created`.
+2. `ai-service` classifies it, finds the closest help articles in pgvector, drafts a reply, and publishes `ticket.enriched`.
+3. `ticket-service` stores the category, priority, summary and draft. Agents see the draft; customers don't.
 
 ## Tech stack
 
-- Java 21, Spring Boot 4.2, Maven (multi-module)
-- PostgreSQL with pgvector, Spring Data JPA, Flyway
-- Apache Kafka (KRaft mode)
-- Spring AI 2.1 (LLM calls, RAG, MCP server)
-- Spring Security with JWT
-- Docker Compose, GitHub Actions, JUnit 5, Testcontainers
+| Area | Used |
+| --- | --- |
+| Language and framework | Java 21, Spring Boot 4.2, Maven multi-module |
+| Data | PostgreSQL 17, Spring Data JPA (Hibernate), Flyway, pgvector |
+| Messaging | Apache Kafka 4 (KRaft), Spring for Apache Kafka, dead-letter topic |
+| AI | Spring AI 2.1: structured output, RAG, MCP server; Ollama, OpenAI or Anthropic |
+| Security | Spring Security resource server, JWT (HS256), BCrypt, role-based access |
+| Quality | JUnit 5, Mockito, Testcontainers, Spotless (Palantir Java Format) |
+| Delivery | Docker multi-stage builds, Docker Compose, GitHub Actions, Prometheus, Grafana |
 
-## Modules
+## Quick start
 
-| Module | Port | Purpose |
-| --- | --- | --- |
-| `ticket-service` | 8080 | Tickets, users, comments, login |
-| `ai-service` | 8081 | Classifies and summarizes tickets, suggests answers |
-| `mcp-server` | 8082 | Exposes tickets and help articles as MCP tools |
-| `common` | - | Shared event classes |
-
-## Run locally
-
-Requirements: Java 21, Docker Desktop, Git.
+Requirements: Docker Desktop and Git. Java 21 only if you want to run tests or services outside Docker.
 
 ```bash
 git clone https://github.com/aditya8040/ai-support-desk.git
-cd ai-support-desk
-cp .env.example .env
-docker compose up -d          # PostgreSQL + Kafka
-./mvnw -pl ticket-service spring-boot:run
+cd ai-support-desk && cp .env.example .env
+docker compose up --build
 ```
 
-Check it is up: http://localhost:8080/actuator/health
+The first start downloads two Ollama models (about 2.5 GB), so give it a few minutes. To use OpenAI or Anthropic instead, set `AI_PROVIDER` and the key in `.env` (see [AI classification](#ai-classification)).
 
-Run all tests:
+Then open Swagger UI at http://localhost:8080/swagger-ui.html. The stack starts with demo data:
+
+| Login | Password | Role |
+| --- | --- | --- |
+| `customer@demo.local` | `demo-password` | Customer, owns 5 sample tickets |
+| `agent@demo.local` | `demo-password` | Agent |
+| `admin@demo.local` | `demo-password` | Admin |
+
+These accounts exist only when the `demo` profile is active, as it is in Docker Compose.
+
+### Run a service from your IDE
+
+```bash
+docker compose up -d postgres kafka ollama ollama-models
+./mvnw -pl ticket-service spring-boot:run -Dspring-boot.run.profiles=demo
+./mvnw -pl ai-service spring-boot:run
+./mvnw -pl mcp-server spring-boot:run
+```
+
+### Tests
 
 ```bash
 ./mvnw verify
 ```
+
+This also checks formatting; run `./mvnw spotless:apply` to fix it. Tests start PostgreSQL and Kafka in Docker with Testcontainers, and use fake AI models, so no API key is needed.
+
+## Project structure
+
+| Module | Port | Purpose |
+| --- | --- | --- |
+| `ticket-service` | 8080 | Tickets, comments, users and login; publishes ticket events |
+| `ai-service` | 8081 | Classification, summaries, knowledge base and reply drafts |
+| `mcp-server` | 8082 | MCP tools over the ticket and AI services |
+| `common` | - | Kafka event records and topic names shared by the services |
+
+Each service is layered the usual Spring way: `web` (controllers and DTOs), `service`, `repository`, `domain`, plus `security` and `messaging` where needed.
 
 ## API
 
@@ -162,6 +208,24 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 Then ask, for example: "Show me open high-priority tickets and draft a comment for the oldest one."
 
+## Monitoring
+
+Every service exposes health at `/actuator/health` and Prometheus metrics at `/actuator/prometheus`.
+
+```bash
+docker compose --profile monitoring up -d
+```
+
+Prometheus runs at http://localhost:9090 and Grafana at http://localhost:3000, with Prometheus already added as a data source.
+
+## Design decisions
+
+- **Events after commit.** Ticket events are sent only once the database transaction commits, so consumers never see a ticket that was rolled back. A transactional outbox would also cover a crash between the commit and the send; it is a natural next step.
+- **Idempotent consumers.** Kafka can deliver a message twice, so `ai-service` records each ticket it processes and skips duplicates.
+- **AI never blocks a ticket.** If the model fails, the ticket is still sent back, as `UNCLASSIFIED`, and an agent triages it by hand.
+- **Agents stay in charge.** The AI priority is only applied while a ticket has none, and reply drafts are only visible to staff.
+- **No real AI in tests.** Fake chat and embedding models keep the tests fast, free and repeatable.
+
 ## Roadmap
 
 - [x] Phase 0: Repo skeleton, Docker Compose, CI
@@ -171,4 +235,4 @@ Then ask, for example: "Show me open high-priority tickets and draft a comment f
 - [x] Phase 4: AI classification and summary
 - [x] Phase 5: Knowledge base and RAG answers
 - [x] Phase 6: MCP server
-- [ ] Phase 7: One-command run, CI polish
+- [x] Phase 7: One-command run, demo data, monitoring, CI

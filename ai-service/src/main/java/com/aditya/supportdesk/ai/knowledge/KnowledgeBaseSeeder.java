@@ -12,7 +12,10 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
-/** Loads the sample help articles on startup, adding only the ones not stored yet. */
+/**
+ * Loads the sample help articles on startup, adding only the ones not stored yet. An article that
+ * cannot be embedded, for example because the model is not ready, is skipped and retried next start.
+ */
 @Component
 @ConditionalOnProperty(name = "app.knowledge-base.seed", havingValue = "true", matchIfMissing = true)
 class KnowledgeBaseSeeder implements ApplicationRunner {
@@ -40,9 +43,17 @@ class KnowledgeBaseSeeder implements ApplicationRunner {
         List<SeedArticle> seed = objectMapper.readValue(source.getInputStream(), new TypeReference<>() {});
         List<SeedArticle> missing =
                 seed.stream().filter(a -> !articles.existsBySlug(a.slug())).toList();
-        missing.forEach(a -> knowledgeBase.add(a.slug(), a.title(), a.body()));
-        if (!missing.isEmpty()) {
-            log.info("Added {} help articles to the knowledge base", missing.size());
+        int added = 0;
+        for (SeedArticle article : missing) {
+            try {
+                knowledgeBase.add(article.slug(), article.title(), article.body());
+                added++;
+            } catch (RuntimeException ex) {
+                log.warn("Could not add help article '{}'; it will be retried on the next start", article.slug(), ex);
+            }
+        }
+        if (added > 0) {
+            log.info("Added {} help articles to the knowledge base", added);
         }
     }
 
