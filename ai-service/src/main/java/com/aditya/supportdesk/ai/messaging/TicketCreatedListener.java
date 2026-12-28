@@ -17,6 +17,6 @@ class TicketCreatedListener {
 
     @KafkaListener(topics = Topics.TICKET_CREATED)
     void on(TicketCreatedEvent event) {
-        processing.receive(event);
+        processing.process(event);
     }
 }

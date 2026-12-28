@@ -92,9 +92,26 @@ The ticket service publishes JSON events to Kafka after each database commit, ke
 | --- | --- | --- |
 | `ticket.created` | A ticket is created | `ai-service` |
 | `ticket.updated` | Status or priority changes | - |
+| `ticket.enriched` | `ai-service` has classified a ticket | `ticket-service` |
 | `ticket.created.DLT` | `ai-service` fails a message 3 times, or cannot read it | Manual inspection |
 
 The AI service records each ticket it receives in its own `ai` schema and ignores duplicate deliveries.
+
+## AI classification
+
+For every new ticket, `ai-service` asks a language model (through Spring AI) for a category, a priority and a two-sentence summary, using a structured-output prompt in `ai-service/src/main/resources/prompts/classify-ticket.st`. The ticket service then fills these in. The AI only sets the priority while it is still `UNSET`, so it never overrides an agent.
+
+If the model fails or returns something unusable, the ticket comes back as `UNCLASSIFIED` instead of being lost.
+
+Choose the provider with `AI_PROVIDER`:
+
+| Provider | Setup |
+| --- | --- |
+| `ollama` (default, free) | `docker compose --profile ollama up -d`, then `docker exec supportdesk-ollama ollama pull llama3.2` |
+| `openai` | Set `OPENAI_API_KEY` in `.env` |
+| `anthropic` | Set `ANTHROPIC_API_KEY` in `.env` |
+
+Tests use a fake chat model, so they never call a real provider and need no API key.
 
 ## Roadmap
 
@@ -102,7 +119,7 @@ The AI service records each ticket it receives in its own `ai` schema and ignore
 - [x] Phase 1: Ticket service core (JPA, Flyway, REST, tests)
 - [x] Phase 2: Security (JWT, roles)
 - [x] Phase 3: Kafka events
-- [ ] Phase 4: AI classification and summary
+- [x] Phase 4: AI classification and summary
 - [ ] Phase 5: Knowledge base and RAG answers
 - [ ] Phase 6: MCP server
 - [ ] Phase 7: One-command run, CI polish

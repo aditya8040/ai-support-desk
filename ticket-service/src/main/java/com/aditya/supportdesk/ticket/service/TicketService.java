@@ -1,6 +1,7 @@
 package com.aditya.supportdesk.ticket.service;
 
 import com.aditya.supportdesk.common.events.TicketCreatedEvent;
+import com.aditya.supportdesk.common.events.TicketEnrichedEvent;
 import com.aditya.supportdesk.common.events.TicketUpdatedEvent;
 import com.aditya.supportdesk.ticket.domain.Comment;
 import com.aditya.supportdesk.ticket.domain.Ticket;
@@ -86,6 +87,21 @@ public class TicketService {
     public List<Comment> commentsFor(Long ticketId, CurrentUser user) {
         get(ticketId, user);
         return comments.findByTicketIdOrderByCreatedAtAsc(ticketId);
+    }
+
+    /**
+     * Applies the AI service's category and summary. The AI's priority is only used while the
+     * ticket has none, so it never overrides a priority an agent has set.
+     */
+    @Transactional
+    public void applyEnrichment(TicketEnrichedEvent enrichment) {
+        tickets.findById(enrichment.ticketId()).ifPresent(ticket -> {
+            ticket.setCategory(enrichment.category());
+            ticket.setSummary(enrichment.summary());
+            if (enrichment.priority() != null && ticket.getPriority() == TicketPriority.UNSET) {
+                ticket.setPriority(TicketPriority.valueOf(enrichment.priority()));
+            }
+        });
     }
 
     private void publishUpdated(Ticket ticket) {

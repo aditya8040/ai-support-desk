@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 
 @Configuration
-class KafkaTopicConfig {
+class KafkaConfig {
 
     @Bean
     NewTopic ticketCreatedTopic() {

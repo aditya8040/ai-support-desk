@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.aditya.supportdesk.common.events.TicketCreatedEvent;
+import com.aditya.supportdesk.common.events.TicketEnrichedEvent;
 import com.aditya.supportdesk.ticket.domain.Role;
 import com.aditya.supportdesk.ticket.domain.Ticket;
 import com.aditya.supportdesk.ticket.domain.TicketPriority;
@@ -96,5 +97,28 @@ class TicketServiceTest {
 
         assertThatThrownBy(() -> service.changeStatus(1L, TicketStatus.OPEN, AGENT))
                 .isInstanceOf(InvalidStatusChangeException.class);
+    }
+
+    @Test
+    void enrichmentSetsCategorySummaryAndPriority() {
+        Ticket ticket = new Ticket("Refund", "Where is it?", "riya@example.com");
+        when(tickets.findById(1L)).thenReturn(Optional.of(ticket));
+
+        service.applyEnrichment(new TicketEnrichedEvent(1L, "BILLING", "HIGH", "Refund delayed.", true));
+
+        assertThat(ticket.getCategory()).isEqualTo("BILLING");
+        assertThat(ticket.getSummary()).isEqualTo("Refund delayed.");
+        assertThat(ticket.getPriority()).isEqualTo(TicketPriority.HIGH);
+    }
+
+    @Test
+    void enrichmentDoesNotOverrideAnAgentsPriority() {
+        Ticket ticket = new Ticket("Refund", "Where is it?", "riya@example.com");
+        ticket.setPriority(TicketPriority.URGENT);
+        when(tickets.findById(1L)).thenReturn(Optional.of(ticket));
+
+        service.applyEnrichment(new TicketEnrichedEvent(1L, "BILLING", "LOW", "Refund delayed.", true));
+
+        assertThat(ticket.getPriority()).isEqualTo(TicketPriority.URGENT);
     }
 }
