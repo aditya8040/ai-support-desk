@@ -9,6 +9,7 @@ import com.aditya.supportdesk.ticket.web.dto.AddCommentRequest;
 import com.aditya.supportdesk.ticket.web.dto.CommentResponse;
 import com.aditya.supportdesk.ticket.web.dto.CreateTicketRequest;
 import com.aditya.supportdesk.ticket.web.dto.PageResponse;
+import com.aditya.supportdesk.ticket.web.dto.SuggestionResponse;
 import com.aditya.supportdesk.ticket.web.dto.TicketResponse;
 import com.aditya.supportdesk.ticket.web.dto.UpdatePriorityRequest;
 import com.aditya.supportdesk.ticket.web.dto.UpdateStatusRequest;
@@ -62,6 +63,11 @@ public class TicketController {
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @AuthenticationPrincipal Jwt jwt) {
         return PageResponse.of(service.search(status, priority, CurrentUser.from(jwt), pageable), TicketResponse::from);
+    }
+
+    @GetMapping("/{id}/suggestion")
+    public SuggestionResponse suggestion(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return SuggestionResponse.from(service.get(id, CurrentUser.from(jwt)));
     }
 
     @PatchMapping("/{id}/status")

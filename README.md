@@ -81,6 +81,7 @@ New registrations are customers. Tokens are signed JWTs (HS256); set `JWT_SECRET
 | PATCH | `/api/tickets/{id}/priority` | Change priority, staff only |
 | POST | `/api/tickets/{id}/comments` | Add a comment |
 | GET | `/api/tickets/{id}/comments` | List comments |
+| GET | `/api/tickets/{id}/suggestion` | AI-drafted reply and its source articles, staff only |
 
 Errors come back as RFC 9457 problem details, with field errors for invalid input.
 
@@ -107,11 +108,21 @@ Choose the provider with `AI_PROVIDER`:
 
 | Provider | Setup |
 | --- | --- |
-| `ollama` (default, free) | `docker compose --profile ollama up -d`, then `docker exec supportdesk-ollama ollama pull llama3.2` |
+| `ollama` (default, free) | `docker compose --profile ollama up -d`, then `docker exec supportdesk-ollama ollama pull llama3.2` and `ollama pull nomic-embed-text` |
 | `openai` | Set `OPENAI_API_KEY` in `.env` |
 | `anthropic` | Set `ANTHROPIC_API_KEY` in `.env` |
 
-Tests use a fake chat model, so they never call a real provider and need no API key.
+## Knowledge base and suggested replies (RAG)
+
+`ai-service` keeps the store's help articles in PostgreSQL and their embeddings in pgvector. On startup it loads the 24 sample articles in `ai-service/src/main/resources/knowledge-base/articles.json`, adding only new ones.
+
+For each new ticket it finds the three closest articles by meaning, and asks the model to draft a reply using only those articles (`prompts/suggest-reply.st`). Agents see the draft and the article titles it used at `GET /api/tickets/{id}/suggestion`; customers never see drafts. If drafting fails, the ticket still gets its category and summary.
+
+`ai-service` also offers read-only article endpoints for internal use, such as `GET /api/articles/search?query=refund&limit=3` on port 8081.
+
+The embedding size must match the model: 768 for Ollama's `nomic-embed-text` (default), 1536 for OpenAI's `text-embedding-3-small`. Set `VECTOR_DIMENSIONS` if you change it.
+
+Tests use a fake chat model and a word-based fake embedding model, so they never call a real provider and need no API key.
 
 ## Roadmap
 
@@ -120,6 +131,6 @@ Tests use a fake chat model, so they never call a real provider and need no API 
 - [x] Phase 2: Security (JWT, roles)
 - [x] Phase 3: Kafka events
 - [x] Phase 4: AI classification and summary
-- [ ] Phase 5: Knowledge base and RAG answers
+- [x] Phase 5: Knowledge base and RAG answers
 - [ ] Phase 6: MCP server
 - [ ] Phase 7: One-command run, CI polish

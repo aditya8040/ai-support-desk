@@ -1,0 +1,122 @@
+[
+  {
+    "slug": "reset-password",
+    "title": "How to reset your password",
+    "body": "Open the login page and select Forgot password. Enter the email address on your account and we send a reset link within 5 minutes. The link works for 30 minutes. If no email arrives, check your spam folder and make sure the address matches your account. You can request a new link at most 5 times per hour."
+  },
+  {
+    "slug": "change-email",
+    "title": "Changing the email address on your account",
+    "body": "Go to Account > Profile and select Edit next to your email. We send a confirmation link to the new address; the change only takes effect after you open it. Orders placed before the change keep the old address on their invoices."
+  },
+  {
+    "slug": "account-locked",
+    "title": "Why is my account locked?",
+    "body": "After 5 failed login attempts we lock the account for 15 minutes to protect it. Wait 15 minutes and try again, or reset your password to unlock it straight away. If you did not make those attempts, reset your password and contact support."
+  },
+  {
+    "slug": "two-step-verification",
+    "title": "Turning on two-step verification",
+    "body": "Go to Account > Security and select Turn on two-step verification. You can receive codes by text message or an authenticator app. Keep the backup codes we show you; support cannot bypass two-step verification without them."
+  },
+  {
+    "slug": "delete-account",
+    "title": "Deleting your account",
+    "body": "Go to Account > Privacy and select Delete account. Open orders must be delivered or cancelled first. Deletion is permanent after 14 days; log in during that time to cancel it. Invoices are kept for 8 years as required by tax law."
+  },
+  {
+    "slug": "refund-timeline",
+    "title": "When will I get my refund?",
+    "body": "Refunds are issued within 2 business days after we receive and check a returned item. Your bank then takes 5 to 7 business days to show it on your statement. UPI and wallet refunds usually arrive within 24 hours of being issued. You can see the refund status under Orders > Returns."
+  },
+  {
+    "slug": "charged-twice",
+    "title": "I was charged twice for one order",
+    "body": "A second charge is usually a temporary hold from a failed payment attempt and disappears within 3 to 5 business days without any action. If both charges are still there after 7 days, contact support with the order number and a screenshot of your statement, and we will refund the duplicate."
+  },
+  {
+    "slug": "payment-failed",
+    "title": "My payment failed but money was debited",
+    "body": "If a payment fails after money leaves your account, the bank reverses it automatically within 5 to 7 business days. No order is created, so place the order again if you still want it. Contact support if the money has not returned after 7 business days."
+  },
+  {
+    "slug": "payment-methods",
+    "title": "Payment methods we accept",
+    "body": "We accept credit and debit cards (Visa, Mastercard, RuPay), UPI, net banking, popular wallets and cash on delivery for orders up to Rs 10,000. EMI is available on cards for orders above Rs 3,000."
+  },
+  {
+    "slug": "invoice-download",
+    "title": "Downloading an invoice",
+    "body": "Open Orders, select the order and choose Download invoice. Invoices are available once the order has shipped. For a GST invoice, add your GSTIN under Account > Business details before placing the order; it cannot be added afterwards."
+  },
+  {
+    "slug": "cancel-order",
+    "title": "Cancelling an order",
+    "body": "You can cancel an order from Orders until it has shipped. Select the order and choose Cancel. Prepaid orders are refunded to the original payment method within 2 business days. Once shipped, refuse the delivery or request a return instead."
+  },
+  {
+    "slug": "track-order",
+    "title": "Tracking your order",
+    "body": "Open Orders and select the order to see live tracking from the courier. Tracking appears within 24 hours of shipping. If tracking has not changed for 3 days, contact support and we will check with the courier."
+  },
+  {
+    "slug": "late-delivery",
+    "title": "My order is late",
+    "body": "Most orders arrive within 3 to 7 business days. Delays can happen during sales and in remote pin codes. If your order is more than 3 days past the promised date, contact support; we will chase the courier and, if it is lost, send a replacement or a full refund."
+  },
+  {
+    "slug": "wrong-item",
+    "title": "I received the wrong or damaged item",
+    "body": "Report a wrong or damaged item within 7 days of delivery from Orders > Report a problem and add photos. We arrange a free pickup and send the right item or a refund once the pickup is done."
+  },
+  {
+    "slug": "return-policy",
+    "title": "Return policy",
+    "body": "Most items can be returned within 10 days of delivery if unused and in their original packaging. Electronics have a 7 day replacement-only window. Innerwear, personal care items and gift cards cannot be returned. Start a return from Orders > Return item."
+  },
+  {
+    "slug": "change-address",
+    "title": "Changing the delivery address",
+    "body": "You can change the delivery address from Orders until the order has shipped. After shipping, the address can only be changed within the same city by contacting the courier from the tracking page."
+  },
+  {
+    "slug": "cash-on-delivery",
+    "title": "Cash on delivery",
+    "body": "Cash on delivery is available for orders up to Rs 10,000 in most pin codes. Please keep the exact amount ready; couriers may not carry change. Orders refused at delivery may make cash on delivery unavailable on your account."
+  },
+  {
+    "slug": "app-crashes",
+    "title": "The app keeps crashing",
+    "body": "Update the app to the latest version from your app store, then restart your phone. If it still crashes, clear the app cache (Android) or reinstall the app (iPhone). Tell support your phone model, OS version and what you were doing when it crashed."
+  },
+  {
+    "slug": "page-not-loading",
+    "title": "Website pages are not loading",
+    "body": "Refresh the page and clear your browser cache. Try another browser or turn off ad blockers and VPNs, which can block checkout. If the problem continues, check our status page for outages and send support a screenshot of any error message."
+  },
+  {
+    "slug": "otp-not-received",
+    "title": "I am not receiving the OTP",
+    "body": "OTPs can take up to 2 minutes. Check that your phone has signal and that the number on your account is correct. Do not request more than 3 codes in 10 minutes, or sending is paused for 30 minutes. Use email OTP as an alternative from the login page."
+  },
+  {
+    "slug": "notifications",
+    "title": "Managing notifications",
+    "body": "Go to Account > Notifications to choose which emails, text messages and push notifications you receive. Order and security notifications cannot be turned off."
+  },
+  {
+    "slug": "coupon-not-working",
+    "title": "My coupon code is not working",
+    "body": "Check the coupon's minimum order value, expiry date and the categories it applies to. Only one coupon can be used per order, and coupons do not apply to items already on deal pricing. Coupon codes are case sensitive."
+  },
+  {
+    "slug": "gift-cards",
+    "title": "Using gift cards",
+    "body": "Add a gift card under Account > Gift cards; the balance is used automatically at checkout. Gift cards are valid for 12 months and cannot be exchanged for cash or used to buy other gift cards."
+  },
+  {
+    "slug": "contact-support",
+    "title": "Contacting customer support",
+    "body": "Raise a ticket from Help > Contact us and include your order number. Our team replies within 24 hours, and urgent payment issues within 4 hours. Phone support is available 9am to 9pm IST every day."
+  }
+]

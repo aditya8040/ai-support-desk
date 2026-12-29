@@ -80,7 +80,7 @@ class TicketCreatedListenerTest {
 
     @Test
     void ticketIsClassifiedOnceAndResultPublished() {
-        chatModel.answerWith("""
+        chatModel.classifyAs("""
                 {"category": "BILLING", "priority": "HIGH",
                  "summary": "Customer paid but has not received the refund after 10 days."}
                 """);
@@ -93,6 +93,11 @@ class TicketCreatedListenerTest {
         assertThat(enriched.get("category").asString()).isEqualTo("BILLING");
         assertThat(enriched.get("priority").asString()).isEqualTo("HIGH");
         assertThat(enriched.get("classified").asBoolean()).isTrue();
+        assertThat(enriched.get("suggestedReply").asString()).isNotBlank();
+        assertThat(enriched.get("sources").values())
+                .extracting(JsonNode::asString)
+                .contains("When will I get my refund?");
+        assertThat(chatModel.lastReplyPrompt()).contains("Refunds are issued within 2 business days");
 
         await().atMost(Duration.ofSeconds(10))
                 .untilAsserted(() -> assertThat(repository.findById(101L))
@@ -102,7 +107,7 @@ class TicketCreatedListenerTest {
 
     @Test
     void modelFailureStillSendsTheTicketBackAsUnclassified() {
-        chatModel.failWith(new IllegalStateException("Model unavailable"));
+        chatModel.failClassification(new IllegalStateException("Model unavailable"));
 
         kafkaTemplate.send(Topics.TICKET_CREATED, "202", ticket(202L, "App crashes", "On every launch"));
 

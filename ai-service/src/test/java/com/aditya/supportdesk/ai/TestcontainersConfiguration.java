@@ -7,7 +7,7 @@ import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** Starts real PostgreSQL (with pgvector) and Kafka containers, and swaps the AI provider for a fake. */
+/** Starts real PostgreSQL (with pgvector) and Kafka containers, and swaps the AI provider for fakes. */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
@@ -27,5 +27,10 @@ public class TestcontainersConfiguration {
     @Bean
     FakeChatModel chatModel() {
         return new FakeChatModel();
+    }
+
+    @Bean
+    FakeEmbeddingModel embeddingModel() {
+        return new FakeEmbeddingModel();
     }
 }

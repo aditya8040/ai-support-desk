@@ -17,6 +17,8 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "tickets")
@@ -45,6 +47,13 @@ public class Ticket {
 
     @Column(columnDefinition = "TEXT")
     private String summary;
+
+    @Column(name = "suggested_reply", columnDefinition = "TEXT")
+    private String suggestedReply;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "suggestion_sources", nullable = false, columnDefinition = "TEXT[]")
+    private List<String> suggestionSources = new ArrayList<>();
 
     @Column(name = "created_by", nullable = false)
     private String createdBy;
@@ -145,5 +154,18 @@ public class Ticket {
 
     public List<Comment> getComments() {
         return comments;
+    }
+
+    public String getSuggestedReply() {
+        return suggestedReply;
+    }
+
+    public List<String> getSuggestionSources() {
+        return suggestionSources;
+    }
+
+    public void setSuggestion(String reply, List<String> sources) {
+        this.suggestedReply = reply;
+        this.suggestionSources = sources == null ? new ArrayList<>() : new ArrayList<>(sources);
     }
 }

@@ -17,6 +17,7 @@ import com.aditya.supportdesk.ticket.domain.TicketStatus;
 import com.aditya.supportdesk.ticket.repository.CommentRepository;
 import com.aditya.supportdesk.ticket.repository.TicketRepository;
 import com.aditya.supportdesk.ticket.security.CurrentUser;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -104,7 +105,8 @@ class TicketServiceTest {
         Ticket ticket = new Ticket("Refund", "Where is it?", "riya@example.com");
         when(tickets.findById(1L)).thenReturn(Optional.of(ticket));
 
-        service.applyEnrichment(new TicketEnrichedEvent(1L, "BILLING", "HIGH", "Refund delayed.", true));
+        service.applyEnrichment(
+                new TicketEnrichedEvent(1L, "BILLING", "HIGH", "Refund delayed.", true, null, List.of()));
 
         assertThat(ticket.getCategory()).isEqualTo("BILLING");
         assertThat(ticket.getSummary()).isEqualTo("Refund delayed.");
@@ -117,7 +119,8 @@ class TicketServiceTest {
         ticket.setPriority(TicketPriority.URGENT);
         when(tickets.findById(1L)).thenReturn(Optional.of(ticket));
 
-        service.applyEnrichment(new TicketEnrichedEvent(1L, "BILLING", "LOW", "Refund delayed.", true));
+        service.applyEnrichment(
+                new TicketEnrichedEvent(1L, "BILLING", "LOW", "Refund delayed.", true, null, List.of()));
 
         assertThat(ticket.getPriority()).isEqualTo(TicketPriority.URGENT);
     }

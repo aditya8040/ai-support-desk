@@ -44,6 +44,14 @@ spring:
         options:
           model: ${ANTHROPIC_CHAT_MODEL:claude-haiku-4-5}
           temperature: 0.2
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        schema-name: ai
+        table-name: article_embeddings
+        dimensions: ${VECTOR_DIMENSIONS:768}
+        index-type: hnsw
+        distance-type: cosine_distance
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
@@ -58,6 +66,13 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
       properties:
         spring.json.add.type.headers: false
+
+app:
+  knowledge-base:
+    seed: true
+  reply:
+    article-count: 3
+    minimum-score: 0.5
 
 server:
   port: ${SERVER_PORT:8081}

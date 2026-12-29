@@ -90,7 +90,7 @@ public class TicketService {
     }
 
     /**
-     * Applies the AI service's category and summary. The AI's priority is only used while the
+     * Applies the AI service's category, summary and draft reply. The AI's priority is only used while the
      * ticket has none, so it never overrides a priority an agent has set.
      */
     @Transactional
@@ -98,6 +98,7 @@ public class TicketService {
         tickets.findById(enrichment.ticketId()).ifPresent(ticket -> {
             ticket.setCategory(enrichment.category());
             ticket.setSummary(enrichment.summary());
+            ticket.setSuggestion(enrichment.suggestedReply(), enrichment.sources());
             if (enrichment.priority() != null && ticket.getPriority() == TicketPriority.UNSET) {
                 ticket.setPriority(TicketPriority.valueOf(enrichment.priority()));
             }
