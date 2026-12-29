@@ -1,9 +1,19 @@
-# Local infrastructure for AI Support Desk.
-# Start with: docker compose up -d
+# AI Support Desk: the whole stack with one command.
+#   docker compose up --build
+# First start downloads the Ollama models (about 2.5 GB). See README for using OpenAI or Anthropic instead.
+
+x-app-env: &app-env
+  POSTGRES_HOST: postgres
+  POSTGRES_DB: ${POSTGRES_DB:-supportdesk}
+  POSTGRES_USER: ${POSTGRES_USER:-supportdesk}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-supportdesk}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+  SERVICE_ACCOUNT_EMAIL: ${SERVICE_ACCOUNT_EMAIL:-mcp-agent@supportdesk.local}
+  SERVICE_ACCOUNT_PASSWORD: ${SERVICE_ACCOUNT_PASSWORD:-local-service-password}
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
-    container_name: supportdesk-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-supportdesk}
       POSTGRES_USER: ${POSTGRES_USER:-supportdesk}
@@ -20,22 +30,21 @@ services:
 
   kafka:
     image: apache/kafka:4.1.1
-    container_name: supportdesk-kafka
     ports:
       - "9092:9092"
     environment:
-      # Single-node Kafka in KRaft mode (no ZooKeeper)
+      # Single-node Kafka in KRaft mode. Containers use kafka:19092, your machine uses localhost:9092.
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_LISTENERS: INTERNAL://:19092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:19092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s
@@ -44,12 +53,97 @@ services:
 
   ollama:
     image: ollama/ollama:latest
-    container_name: supportdesk-ollama
-    profiles: ["ollama"]
     ports:
       - "11434:11434"
     volumes:
       - ollama-data:/root/.ollama
+
+  ollama-models:
+    image: ollama/ollama:latest
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["sh", "-c", "sleep 3 && ollama pull ${OLLAMA_CHAT_MODEL:-llama3.2} && ollama pull ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}"]
+    restart: "no"
+
+  ticket-service:
+    build:
+      context: .
+      args:
+        SERVICE: ticket-service
+    environment:
+      <<: *app-env
+      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me-0123456789}
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  ai-service:
+    build:
+      context: .
+      args:
+        SERVICE: ai-service
+    environment:
+      <<: *app-env
+      AI_PROVIDER: ${AI_PROVIDER:-ollama}
+      AI_EMBEDDING_PROVIDER: ${AI_EMBEDDING_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-llama3.2}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      VECTOR_DIMENSIONS: ${VECTOR_DIMENSIONS:-768}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      ollama-models:
+        condition: service_completed_successfully
+
+  mcp-server:
+    build:
+      context: .
+      args:
+        SERVICE: mcp-server
+    environment:
+      <<: *app-env
+      TICKET_SERVICE_URL: http://ticket-service:8080
+      AI_SERVICE_URL: http://ai-service:8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      - ticket-service
+      - ai-service
+
+  prometheus:
+    image: prom/prometheus:latest
+    profiles: ["monitoring"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    profiles: ["monitoring"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
 
 volumes:
   postgres-data:
