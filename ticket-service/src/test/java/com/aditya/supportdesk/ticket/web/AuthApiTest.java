@@ -2,6 +2,7 @@ package com.aditya.supportdesk.ticket.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.aditya.supportdesk.ticket.domain.Role;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
@@ -58,5 +59,17 @@ class AuthApiTest extends ApiIntegrationTest {
     void healthAndApiDocsArePublic() {
         assertThat(anonymous().get("/actuator/health").getStatusCode().value()).isEqualTo(200);
         assertThat(anonymous().get("/v3/api-docs").getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test
+    void serviceAccountIsCreatedOnStartupAsAnAgent() {
+        ResponseEntity<Map<String, Object>> login = anonymous()
+                .post(
+                        "/api/auth/login",
+                        Map.of("email", "mcp-agent@supportdesk.local", "password", "local-service-password"));
+
+        assertThat(login.getStatusCode().value()).isEqualTo(200);
+        assertThat(users.findByEmailIgnoreCase("mcp-agent@supportdesk.local"))
+                .hasValueSatisfying(user -> assertThat(user.getRole()).isEqualTo(Role.AGENT));
     }
 }
