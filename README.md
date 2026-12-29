@@ -44,17 +44,41 @@ Run all tests:
 ./mvnw verify
 ```
 
-## API (phase 1)
+## API
 
 Swagger UI: http://localhost:8080/swagger-ui.html
 
+### Authentication
+
+Register, log in, and send the token as `Authorization: Bearer <token>` on every other request.
+
+```bash
+curl -X POST localhost:8080/api/auth/register -H 'Content-Type: application/json' \
+  -d '{"email":"riya@example.com","password":"s3cret-pass","fullName":"Riya Shah"}'
+
+curl -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"riya@example.com","password":"s3cret-pass"}'
+```
+
+| Role | Can do |
+| --- | --- |
+| `CUSTOMER` | Create tickets, see and comment on their own tickets |
+| `AGENT` | See all tickets, change status and priority, comment |
+| `ADMIN` | Everything an agent can do |
+
+New registrations are customers. Tokens are signed JWTs (HS256); set `JWT_SECRET` to your own value outside local development.
+
+### Tickets
+
 | Method | Path | What it does |
 | --- | --- | --- |
+| POST | `/api/auth/register` | Register a customer account |
+| POST | `/api/auth/login` | Get an access token |
 | POST | `/api/tickets` | Create a ticket |
 | GET | `/api/tickets/{id}` | Get one ticket |
 | GET | `/api/tickets?status=OPEN&priority=HIGH&page=0&size=20` | Search with filters and paging |
-| PATCH | `/api/tickets/{id}/status` | Change status (a closed ticket can't be reopened) |
-| PATCH | `/api/tickets/{id}/priority` | Change priority |
+| PATCH | `/api/tickets/{id}/status` | Change status, staff only (a closed ticket can't be reopened) |
+| PATCH | `/api/tickets/{id}/priority` | Change priority, staff only |
 | POST | `/api/tickets/{id}/comments` | Add a comment |
 | GET | `/api/tickets/{id}/comments` | List comments |
 
@@ -64,7 +88,7 @@ Errors come back as RFC 9457 problem details, with field errors for invalid inpu
 
 - [x] Phase 0: Repo skeleton, Docker Compose, CI
 - [x] Phase 1: Ticket service core (JPA, Flyway, REST, tests)
-- [ ] Phase 2: Security (JWT, roles)
+- [x] Phase 2: Security (JWT, roles)
 - [ ] Phase 3: Kafka events
 - [ ] Phase 4: AI classification and summary
 - [ ] Phase 5: Knowledge base and RAG answers
